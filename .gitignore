@@ -1,0 +1,8 @@
+# Today's saved registry check (rebuilt automatically)
+.cache/
+
+# Per-machine settings (see .env.example)
+.env
+
+# Python bytecode
+__pycache__/
