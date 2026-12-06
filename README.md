@@ -48,7 +48,7 @@ Stacks that start unticked are set in `stack_updater/config.py`.
 - Registry results are saved in `.cache/` and reused for the rest of the day,
   which keeps you under Docker Hub's rate limit. Delete `.cache/` or use `--fresh`
   to check again.
-- Registries on this machine (e.g. `valhalla:5000`) may be plain HTTP. All
+- Registries on the host machine may be plain HTTP. All
   others must be HTTPS.
 
 Needs Python 3.10+ and the docker CLI. No pip installs.
