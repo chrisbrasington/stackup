@@ -127,6 +127,12 @@ def configured_image(container_id):
     return output.strip() if output else None
 
 
+def image_id(reference):
+    """The local image ID a tag points to now, or None if there's no such image."""
+    output = run_quietly([engine(), "image", "inspect", "--format", "{{.Id}}", reference])
+    return output.strip() if output else None
+
+
 def inspect_running_image(container_id):
     """The image a container is actually running, or None if the engine can't say."""
     image_id = run_quietly([engine(), "inspect", "--format", "{{.Image}}", container_id])
@@ -139,6 +145,7 @@ def inspect_running_image(container_id):
 
     image = json.loads(output)
     return LocalImage(
+        id=image.get("Id", image_id.strip()),
         digests=frozenset(d.split("@", 1)[1] for d in image.get("RepoDigests") or []),
         version=version_from_labels((image.get("Config") or {}).get("Labels")),
         created=image.get("Created", ""),

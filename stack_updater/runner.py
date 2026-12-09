@@ -113,9 +113,13 @@ class StackUpdater:
             return Result.FAILED
 
         # --no-deps: restart only these services, never start a stopped dependency.
+        # --force-recreate: podman-compose won't recreate a container just
+        # because its image changed, so it would keep running the old one.
+        up = ["up", "-d", "--no-deps"]
+        if docker.engine() == "podman":
+            up.append("--force-recreate")
         print("  -> Restarting with the new images")
-        if not self._steps.run(self._compose + ["up", "-d", "--no-deps", *services],
-                               stack.folder):
+        if not self._steps.run(self._compose + [*up, *services], stack.folder):
             print(red(f"  x Restart failed. Check it with: {docker.engine()} compose logs"))
             return Result.FAILED
 

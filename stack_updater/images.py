@@ -23,6 +23,7 @@ def version_from_labels(labels):
 @dataclass(frozen=True)
 class LocalImage:
     """The image a running container was started from."""
+    id: str
     digests: frozenset   # registry digests it was pulled as (empty if built here)
     version: str
     created: str         # ISO timestamp

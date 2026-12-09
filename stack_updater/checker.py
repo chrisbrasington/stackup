@@ -40,6 +40,9 @@ class UpdateChecker:
         if local is None:
             service.mark(Status.ERROR, "couldn't inspect container")
             return
+        if self._pulled_but_not_restarted(service, local):
+            service.mark_update(*self._restart_pending(service, local))
+            return
         if local.built_locally:
             service.mark(Status.LOCAL, "built locally")
             return
@@ -54,6 +57,19 @@ class UpdateChecker:
             service.mark(Status.CURRENT)
         else:
             service.mark_update(*describe_change(local, remote))
+
+    @staticmethod
+    def _pulled_but_not_restarted(service, local):
+        """A newer image is already pulled under this tag, but the container
+        still runs the old one. (Podman also drops the old image's registry
+        digests when its tag moves, so it would otherwise look built here.)"""
+        tagged = docker.image_id(service.image)
+        return bool(tagged) and tagged != local.id
+
+    @staticmethod
+    def _restart_pending(service, local):
+        old = local.version or (f"built {local.created[:10]}" if local.created else "older build")
+        return old, "pulled, needs restart"
 
     def _latest_in_registry(self, image, local):
         cached = self._cache.get(image)
