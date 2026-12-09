@@ -4,5 +4,8 @@
 # Per-machine settings (see .env.example)
 .env
 
+# Remembered choice when both podman and docker are installed
+.engine
+
 # Python bytecode
 __pycache__/

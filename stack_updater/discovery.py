@@ -40,7 +40,13 @@ def _load_stack(folder):
     only = ONLY_SERVICES.get(stack.name)   # None means "all services"
     seen = set()
 
-    for container in docker.compose_containers(folder, include_stopped=True):
+    containers, error = docker.compose_containers(folder, include_stopped=True)
+    if error:
+        stack.services.append(Service(name="*", image="", container_id="", status=Status.ERROR,
+                                      note=error))
+        return stack
+
+    for container in containers:
         if container["Service"] in seen:   # extra replicas of the same service
             continue
         seen.add(container["Service"])

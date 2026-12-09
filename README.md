@@ -50,5 +50,10 @@ Stacks that start unticked are set in `stack_updater/config.py`.
   to check again.
 - Registries on the host machine may be plain HTTP. All
   others must be HTTPS.
+- If neither podman nor docker is on PATH, or a stack's containers can't be
+  listed (permissions, a broken compose file), that's reported up front
+  instead of the stack just quietly not showing up.
 
-Needs Python 3.10+ and the docker CLI. No pip installs.
+Needs Python 3.10+ and podman or docker (with the `compose` plugin). If both
+are installed, it asks once which to use and remembers the answer in
+`.engine`. No pip installs.

@@ -78,7 +78,7 @@ def _clean_up_old_images(results, quit_key, steps):
                      "in case you need to roll back.\n"))
         return
     print(bold("Cleaning up old images"))
-    steps.run(["docker", "image", "prune", "-f"], STACKS_ROOT)
+    steps.run([docker.engine(), "image", "prune", "-f"], STACKS_ROOT)
     print()
 
 
@@ -93,18 +93,17 @@ def _print_summary(results, dry_run):
 class StackUpdater:
     """Pull, restart, and report on one stack."""
 
-    COMPOSE = ["docker", "compose", "--progress", "plain"]
-
     def __init__(self, steps, quit_key, dry_run):
         self._steps = steps
         self._quit_key = quit_key
         self._dry_run = dry_run
+        self._compose = docker.compose_cmd()
 
     def update(self, stack):
         services = [s.name for s in stack.outdated]
 
         print(f"  -> Pulling new images: {', '.join(services)}")
-        pulled = self._steps.run(self.COMPOSE + ["pull", *services], stack.folder,
+        pulled = self._steps.run(self._compose + ["pull", *services], stack.folder,
                                  cancellable=True)
         if self._quit_key.pressed:
             print(yellow("  Stopped before restarting. Nothing was restarted."))
@@ -115,9 +114,9 @@ class StackUpdater:
 
         # --no-deps: restart only these services, never start a stopped dependency.
         print("  -> Restarting with the new images")
-        if not self._steps.run(self.COMPOSE + ["up", "-d", "--no-deps", *services],
+        if not self._steps.run(self._compose + ["up", "-d", "--no-deps", *services],
                                stack.folder):
-            print(red("  x Restart failed. Check it with: docker compose logs"))
+            print(red(f"  x Restart failed. Check it with: {docker.engine()} compose logs"))
             return Result.FAILED
 
         if not self._dry_run:
@@ -129,8 +128,8 @@ class StackUpdater:
     def _show_container_states(stack, services):
         print("  -> Checking containers")
         time.sleep(2)   # give them a moment to start (or crash)
-        for container in docker.compose_containers(stack.folder, services,
-                                                   include_stopped=True):
+        containers, _ = docker.compose_containers(stack.folder, services, include_stopped=True)
+        for container in containers:
             state = container.get("State", "?")
             if container.get("Health"):
                 state += f" ({container['Health']})"

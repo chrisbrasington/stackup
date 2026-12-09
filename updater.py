@@ -10,11 +10,12 @@ menu, then pull and restart them one at a time.
 Only running containers are updated. Stopped ones are listed and left alone.
 Registry results are saved in .cache/ and reused for the rest of the day.
 Extra stack folders and per-stack service lists go in .env (see .env.example).
-Needs only Python 3.10+ and the docker CLI.
+Needs only Python 3.10+ and podman or docker (with the compose plugin).
 """
 
 import argparse
 
+from stack_updater import docker
 from stack_updater.cache import RegistryCache
 from stack_updater.checker import UpdateChecker
 from stack_updater.config import EXTRA_STACK_DIRS, STACKS_ROOT
@@ -23,13 +24,19 @@ from stack_updater.menu import StackMenu
 from stack_updater.models import Status
 from stack_updater.registry import DockerLogins, RegistryClient
 from stack_updater.runner import update_stacks
-from stack_updater.terminal import bold, dim, green, show_progress
+from stack_updater.terminal import bold, dim, green, red, show_progress
 
 
 def main():
     args = parse_args()
 
-    print(bold("Finding stacks..."))
+    try:
+        engine = docker.engine()
+    except docker.NoContainerEngine as error:
+        print(red(f"error: {error}"))
+        return
+
+    print(bold("Finding stacks...") + dim(f"  (using {engine})"))
     stacks = find_stacks()
     extra = f" (+{len(EXTRA_STACK_DIRS)} from .env)" if EXTRA_STACK_DIRS else ""
     print(f"  {len(stacks)} stacks in {STACKS_ROOT}{extra}")
